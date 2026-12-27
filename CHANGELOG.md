@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- wav2vec 2.0 base word-error-rate task and case study (`examples/wav2vec2_np.py`, `examples/wav2vec2_wer_task.py`, `docs/case-wav2vec2.md`): weights must stay at 8 bits while activations can drop to 6 (Booth, rounded: -26% area and -27% power at the exact-int8 WER); the default 20-bit accumulator overflows on about 5 outputs in 100 million and costs 11.5 WER points; the cheap layer-level sweep is a weaker guide on this model. Exposes the need for per-layer widths.
+
 ## 0.1.5 (2026-12-27)
 
 - GPT-2 small perplexity task and case study (`examples/gpt2_np.py`, `examples/gpt2_ppl_task.py`, `docs/case-gpt2.md`): a language model tolerates the least of the models tried (only exact Booth is free; any lossy config costs at least 11% perplexity), and activation scaling per token rather than per tensor halves exact int8's perplexity.

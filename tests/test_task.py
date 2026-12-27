@@ -122,6 +122,34 @@ class TestGpt2Helpers(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class TestWav2Vec2Helpers(unittest.TestCase):
+    def test_im2col_matches_a_direct_convolution_and_chunking_is_exact(self):
+        import sys
+        sys.path.insert(0, EX)
+        import wav2vec2_np as w2v
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(40, 3)).astype(np.float32)
+        wgt = rng.normal(size=(2, 3, 4)).astype(np.float32)            # [out, in, k] as stored in the checkpoint
+        cols = w2v.im2col_1d(x, 4, 2)
+        y = cols @ wgt.transpose(2, 1, 0).reshape(-1, 2)
+        direct = np.array([[sum(x[i * 2 + k] @ wgt[o, :, k] for k in range(4)) for o in range(2)] for i in range(len(y))])
+        np.testing.assert_allclose(y, direct, rtol=1e-5, atol=1e-5)
+        # per-row scaled int8 linear layer: identical with one chunk or many
+        class M:  # minimal stand-in for the model
+            W = {"a": rng.normal(0, 0.1, (16, 8)).astype(np.float32)}
+            B = {"a": np.zeros(8, np.float32)}
+        A = rng.normal(size=(50, 16)).astype(np.float32)
+        old = w2v.CHUNK
+        try:
+            w2v.CHUNK = 10 ** 6
+            one = w2v.int8_lin(M, emulate.exact_matmul)("a", A)
+            w2v.CHUNK = 7
+            many = w2v.int8_lin(M, emulate.exact_matmul)("a", A)
+        finally:
+            w2v.CHUNK = old
+        np.testing.assert_array_equal(one, many)
+
+
 class TestTasks(unittest.TestCase):
     def test_load_task_from_file(self):
         t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])
