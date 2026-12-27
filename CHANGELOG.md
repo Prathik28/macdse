@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Whisper-small word-error-rate results for Booth multipliers and separate operand widths (`docs/case-booth.md`, `docs/case-whisper-small.md`): on a Booth multiplier, 6-bit activations with about 4-bit weights keep the exact-int8 WER at about -54% area and power.
+
 ## 0.1.2 (2026-12-27)
 
 - Separate operand widths: `--b-w` sets the bits kept of operand `b` independently of `--in-w` (operand `a`), through the RTL (`B_W`), model, emulator, synthesis and reports. Names show `i8x4`. Symmetric configs are unchanged (old CSVs load as before).

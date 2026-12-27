@@ -74,12 +74,37 @@ With power for the finalists:
 - **Power tells a different story from area for the plain multipliers.** The synthesis tool's `*` is slightly smaller than the explicit array but draws more power (for example −26% against −34% at `i6x5`).
 - **Selection caveat.** Only the 117 configs on the best five (area, layer error) layers were run at the task level, which contains fewer array and `*` configs than Booth ones (18 and 23 against 76), so a still better array or `*` config outside that set cannot be ruled out.
 
+## Booth and separate widths on Whisper-small
+
+The Whisper-small encoder task of [case-whisper-small.md](case-whisper-small.md) (word error rate on 278 words of test speech; exact int8 WER 1.439%, one word is 0.36 points), 22-bit accumulators so nothing overflows. A layer-level sweep of 192 configs picked 18 candidates for the whole task, run one at a time. Baseline: 4551 µm², 112.0 µW.
+
+| Config | Area | Power | WER |
+|---|---|---|---|
+| array `i6x4` (6-bit activations, 4-bit weights), rounded | −44.5% | −50.8% | 1.439 |
+| Booth `i6x4`, rounded | −53.7% | −53.8% | 1.439 |
+| **Booth `i6x8`, 2 rows dropped, rounded** | **−55.0%** | **−54.5%** | **1.439** |
+| Booth `i7x8`, 2 rows dropped, rounded | −51.5% | −50.8% | 1.439 |
+| Booth `i8`, 2 rows dropped | −51.0% | −48.5% | 1.439 |
+| Booth `i8`, 1 row dropped | −36.0% | −32.6% | 1.079 |
+| Booth `i8` exact | −20.6% | −17.1% | 1.439 |
+| Booth `i6x3`, rounded | −58.4% | −59.6% | 83.5 (fails) |
+| Booth `i6x5`, 1 row dropped, not rounded | −59.3% | −60.1% | 98.9 (fails) |
+
+![Whisper task, Booth and separate widths](img/booth_whisper_wer.png)
+
+- **Booth with separate widths is again the best, and the gain over the earlier Whisper recipe is large.** The earlier best (symmetric 6-bit rounded operands) saved −32% area and −38% power; 6-bit activations with roughly 4-bit weights (rounded, or 8-bit weights with 2 Booth rows dropped) save −54% to −55% of both with the same WER.
+- **Weights tolerate about 4 bits here, 3 bits do not.** `i6x3` fails (83.5% WER) and truncating instead of rounding fails (98.9%), as before.
+- **The array catches up on power, not on area.** At 6-bit activations and 4-bit weights the array saves nearly the same power as Booth (−50.8% against −53.8%) but 9 points less area.
+- **Noise is one word.** The 6-bit by 5-bit configs (array, `*` and Booth alike) read 1.799, one word worse than the 6x4 ones at 1.439, and the two configs at 1.079 are one word better; none of these is a real difference.
+- **Exact Booth is smaller and draws less power than the baseline here (−17%), whereas on MNIST it drew 13% more.** The baseline `*` multiplier itself draws 112 µW on these operands against 72 µW on MNIST, so how multipliers rank on power depends on the data stream, not just the circuit.
+
+Limits for this section: the same small speech sample, 18 hand-picked candidates after a layer-level sweep (so an even better config may exist), only the encoder's weight matmuls on the PE, and pre-layout sky130 estimates.
+
 ## Limits
 
 - One network, one dataset (MNIST is easy), one PE, pre-layout sky130 estimates; power from the sampled layer operands.
 - Booth encodes the second operand `b`. If your tensors put activations there, results will differ; swap the matmul operands.
-- Not yet run on Whisper-small, where the weight distribution and the accumulator needs are different.
 
 ## Next
 
-Booth on the Whisper task, approximate Booth encoders (not only dropped rows), and running every array and `*` config at the task level rather than only the front.
+Approximate Booth encoders (not only dropped rows), running every array and `*` config at the task level rather than only a hand-picked few, and Booth on a vision model harder than MNIST.

@@ -55,6 +55,10 @@ Full list: `whisper_small_task_report.md` and `whisper_small_task_results.csv`.
 5. **The product shift makes a narrow accumulator free for narrow operands.** With 7-bit operands the product's two low bits are zero, so shifting by 2 and using 18 bits covers the same range as 20 bits with no overflow and no loss (likewise shift 4 with 6 bits). In this flow it saves no area over simply using 20 bits, because synthesis already drops the constant-zero low bits.
 6. **The safe Whisper-small recipe from this run:** round the operands to 6 bits and keep a 20-bit accumulator: about a third less area and 38% less power, same WER, on this sample.
 
+## Update: Booth multipliers and separate operand widths
+
+With `--mul 2` and `--b-w` (see [case-booth.md](case-booth.md)) a better recipe was found on the same task: on a Booth multiplier, 6-bit activations with 4-bit rounded weights, or 6-bit activations with 8-bit weights and 2 Booth rows dropped, keep the exact-int8 WER (1.439%) at about −54% to −55% area and power, against −32% and −38% for the symmetric 6-bit recipe above (an array multiplier with the same 6x4 widths gets −44.5% area and −51% power).
+
 ## Limits
 
 - **A small, easy test set.** 4 synthetic-voice clips, 278 words of clean read speech; one word error is 0.36 points, so differences of one or two words are noise. Noisy or accented real speech is likely more sensitive. Re-run with your own audio before relying on a pick.
