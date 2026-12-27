@@ -58,7 +58,7 @@ def markdown(meta, rows, run_dir):
          + "".join(f"; {k} {v}" for k, v in meta["exact"].items() if k != "score") + ".",
          *([f"- The task sample has {int(meta['exact']['words'])} words: one word error is {100 / meta['exact']['words']:.2f} points, so differences of one or two words are noise."]
            if meta["exact"].get("words") else []),
-         *([f"- **Warning: the baseline config overflows on {100 * base['task_ovf_frac']:.4f}% of outputs in this task** (its 20-bit accumulator is too narrow), "
+         *([f"- **Warning: the baseline config overflows on {100 * base['task_ovf_frac']:.2g}% of outputs in this task** (its 20-bit accumulator is too narrow), "
             f"so it is not an exact reference; the score above is from exact int8 products."]
            if isinstance(base.get("task_ovf_frac"), float) and base["task_ovf_frac"] > 0 else []),
          f"- {len(rows)} configs were run through the whole task with the PE emulator (see macdse/emulate.py for what is exact and what is approximate).",
@@ -85,7 +85,7 @@ def markdown(meta, rows, run_dir):
           "| Config | Area | Layer loss | Score | Increase | Overflow |", "|---|---|---|---|---|---|"]
     for r in sorted(rows, key=lambda r: r["area_um2"]):
         L.append(f"| `{r['name']}` | {pct(r, 'area_um2'):+.1f}% | {r['loss']:.2f} | {r['task_score']:.3f} | {r['task_delta']:+.3f} | "
-                 + (f"{100 * r['task_ovf_frac']:.4f}% |" if isinstance(r.get("task_ovf_frac"), float) else ("sample: yes |" if r.get("ovf", 0) > OVF else "|")))
+                 + ((f"{100 * r['task_ovf_frac']:.2g}% |") if isinstance(r.get("task_ovf_frac"), float) else ("sample: yes |" if r.get("ovf", 0) > OVF else "|")))
     L += ["", "## Limits", "",
           "- The emulator is exact for operand width, truncation, rounding and wrapping accumulators, statistical for the product shift, and approximate where a saturating accumulator saturates (see `macdse/emulate.py`).",
           "- Only the matmuls the task routes through `matmul` use the PE arithmetic; everything else stays in float.",

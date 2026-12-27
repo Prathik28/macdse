@@ -70,6 +70,27 @@ class TestMnistCnnTask(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class TestCifarCnnTask(unittest.TestCase):
+    def test_runs_with_random_weights_and_emulator_matches_exact(self):
+        rng = np.random.default_rng(1)
+        d = tempfile.mkdtemp()
+        try:
+            shapes = {"c1": (32, 3, 3, 3), "c2": (64, 32, 3, 3), "c3": (128, 64, 3, 3), "f1": (256, 2048), "f2": (10, 256)}
+            arrs = {}
+            for k, s in shapes.items():
+                arrs[k + ".weight"] = rng.normal(0, 0.1, s).astype(np.float32)
+                arrs[k + ".bias"] = rng.normal(0, 0.1, s[0]).astype(np.float32)
+            p = os.path.join(d, "m.npz")
+            np.savez(p, xte=rng.integers(0, 256, (12, 32, 32, 3)).astype(np.uint8), yte=rng.integers(0, 10, 12),
+                     mean=np.array([0.49, 0.48, 0.45], np.float32), std=np.array([0.25, 0.24, 0.26], np.float32), **arrs)
+            t = tasks.load_task(os.path.join(EX, "cifar_cnn_task.py") + ":CifarCnnErrorRate", [f"model={p}", "images=12", "batch=6"])
+            exact = t.run(emulate.exact_matmul)
+            wide = t.run(emulate.Emulator(config.Cfg(8, 0, 0, 32)).matmul)
+            self.assertEqual(exact["score"], wide["score"])
+        finally:
+            shutil.rmtree(d)
+
+
 class TestTasks(unittest.TestCase):
     def test_load_task_from_file(self):
         t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])
