@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-27)
 
 - Whisper-small word-error-rate results for Booth multipliers and separate operand widths (`docs/case-booth.md`, `docs/case-whisper-small.md`): on a Booth multiplier, 6-bit activations with about 4-bit weights keep the exact-int8 WER at about -54% area and power.
 
