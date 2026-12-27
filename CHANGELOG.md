@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-27)
 
 - GPT-2 small perplexity task and case study (`examples/gpt2_np.py`, `examples/gpt2_ppl_task.py`, `docs/case-gpt2.md`): a language model tolerates the least of the models tried (only exact Booth is free; any lossy config costs at least 11% perplexity), and activation scaling per token rather than per tensor halves exact int8's perplexity.
 
