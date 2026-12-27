@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0 (2026-12-27)
+
+First release.
+
+**Sweeps**
+- Parameterized PE (`macdse/rtl/pe_param.v`) and a bit-accurate Python model: operand width, partial-product truncation (Baugh-Wooley array), accumulator width, wrap or saturate, product shift, and round-to-nearest.
+- `macdse sweep`: area with yosys + abc against any Liberty file; quality loss on your int8 tensors (`.npz`, one or many matmuls) or the bundled digits network; CSV, Pareto plot and markdown report with the best config inside each loss budget.
+- `--power`: gate-level simulation of the mapped netlist and OpenSTA power. Cell simulation models are generated from the Liberty file, so no vendor Verilog models are needed.
+- `--refine DIR` (power only for the finalists of a cheap sweep) and `--only` (run named configs).
+- Every config is checked: RTL against the model, and with `--power` the synthesized netlist against the model on every cycle.
+
+**Task-level checks**
+- `macdse eval-task`: run a whole task through the PE arithmetic with a fast emulator (exact for operand width, rounding, array truncation and wrapping accumulators; statistical for the product shift; sequential recomputation for saturating outputs). A task is a small Python class (`macdse/tasks.py`).
+- Per-config checkpoints, `--append`, accumulator overflow counts, and a check of how well the cheap layer-level loss predicts the task score.
+
+**Examples and case studies**
+- `examples/`: digits task, Whisper-small export and word-error-rate task (numpy encoder and decoder checked against faster-whisper).
+- `docs/`: a TinyMAC PE study and a Whisper-small encoder case study (6-bit rounded operands with a 20-bit accumulator keep the exact-int8 word error rate on the test sample).
+
+**Known limits**
+- Area is yosys + abc, not post-route. Power is zero-delay gate-level simulation: no glitch power, no wire capacitance, one PE rather than an array.
+- The bundled workloads are small; layer-level loss is not task accuracy.

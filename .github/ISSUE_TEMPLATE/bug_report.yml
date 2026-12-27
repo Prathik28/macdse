@@ -1,0 +1,29 @@
+name: Bug report
+description: Something gave a wrong result, an error, or a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got. Paste the command line and the error.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Output of `macdse check-tools`, Python version, OS, and which Liberty file (name and PDK) you used.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest sweep (grid or `--only` configs) and workload that shows it. A tiny `.npz` or a description of its shape is fine.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The `rtl_mismatch` or `gl_mismatch` column in results.csv is non-zero for the affected config

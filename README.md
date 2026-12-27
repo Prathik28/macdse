@@ -1,5 +1,7 @@
 # macdse
 
+[![CI](https://github.com/Prathik28/macdse/actions/workflows/ci.yml/badge.svg)](https://github.com/Prathik28/macdse/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 **Arithmetic design-space exploration for MAC / PE datapaths, using only open tools.**
 
 AI accelerators spend most of their area and energy in multiply-accumulate (MAC) units, and the arithmetic inside them (multiplier precision, partial-product truncation, accumulator width, saturation) is a design choice with a large payoff. Choosing it well needs the three-way trade-off between **area, power and task quality** measured together on *your* data. macdse automates that loop:
@@ -115,6 +117,10 @@ The mapped netlist is simulated in Icarus Verilog on a cycle stream built from y
 - A systolic-array wrapper to include dataflow and interconnect overhead.
 - Post-route area and timing through OpenROAD/OpenLane for the chosen point.
 - Glitch-aware power (unit-delay or SDF-annotated simulation).
+
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

@@ -1,0 +1,20 @@
+name: Feature or arithmetic variant
+description: Suggest a new option, multiplier variant, workload or task
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to see
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why, and for which workload or model
+      description: The design problem it solves, and a reference if it is a published technique.
+  - type: textarea
+    id: exact
+    attributes:
+      label: Can it be modelled exactly?
+      description: For an arithmetic change, can the emulator reproduce it exactly with matmuls, or would it be statistical?
