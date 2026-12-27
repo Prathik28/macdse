@@ -1,0 +1,74 @@
+{
+ "L0_qkv": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.01733572738923228,
+  "act_absmax_over_p9999": 1.3710858112654298,
+  "act_nonzero_frac": 0.6508376736111111
+ },
+ "L0_out": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.008105996960249332,
+  "act_absmax_over_p9999": 1.2394485998716853,
+  "act_nonzero_frac": 0.9394861111111111
+ },
+ "L0_fc1": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.013106717002081677,
+  "act_absmax_over_p9999": 1.1420110103951213,
+  "act_nonzero_frac": 0.8187630208333333
+ },
+ "L0_fc2": {
+  "K": 3072,
+  "quant_rel_rmse_vs_float": 0.07625163609412616,
+  "act_absmax_over_p9999": 1.6511678134554,
+  "act_nonzero_frac": 0.35603624131944445
+ },
+ "L5_qkv": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.022537283354078494,
+  "act_absmax_over_p9999": 1.1061399409267365,
+  "act_nonzero_frac": 0.9278654513888889
+ },
+ "L5_out": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.016989874652402346,
+  "act_absmax_over_p9999": 1.3478184684077177,
+  "act_nonzero_frac": 0.9616744791666667
+ },
+ "L5_fc1": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.010745121664230741,
+  "act_absmax_over_p9999": 1.3158283782751508,
+  "act_nonzero_frac": 0.950203125
+ },
+ "L5_fc2": {
+  "K": 3072,
+  "quant_rel_rmse_vs_float": 0.037696550586092024,
+  "act_absmax_over_p9999": 2.438931702586533,
+  "act_nonzero_frac": 0.6661041666666667
+ },
+ "L11_qkv": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.024784555244917895,
+  "act_absmax_over_p9999": 1.6360020371088793,
+  "act_nonzero_frac": 0.9490859375
+ },
+ "L11_out": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.015007769178584238,
+  "act_absmax_over_p9999": 1.1994590815049289,
+  "act_nonzero_frac": 0.9573671875
+ },
+ "L11_fc1": {
+  "K": 768,
+  "quant_rel_rmse_vs_float": 0.009256394894459508,
+  "act_absmax_over_p9999": 1.356982128648724,
+  "act_nonzero_frac": 0.9691354166666667
+ },
+ "L11_fc2": {
+  "K": 3072,
+  "quant_rel_rmse_vs_float": 0.06022741615588947,
+  "act_absmax_over_p9999": 2.636132951400286,
+  "act_nonzero_frac": 0.06808940972222222
+ }
+}
