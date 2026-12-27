@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-28)
 
 - ESM-2 150M protein language model task and case study (`examples/esm2_np.py`, `examples/esm2_mlm_task.py`, `docs/case-esm2.md`): masked-residue perplexity with all 182 weight matmuls on the PE. A protein model tolerates weight narrowing far better than GPT-2 (7-bit weights free at -25% area; 5-bit weights +3% perplexity at -39% area and -41% power with Booth); the layer-level sweep ranked configs best here (rank correlation 0.96).
 - `read_safetensors` can skip non-float tensors (`skip_other=True`).
