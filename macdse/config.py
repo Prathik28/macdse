@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Design points (one PE arithmetic configuration) and grids of them."""
+from dataclasses import dataclass, asdict
+import itertools, re
+
+
+@dataclass(frozen=True)
+class Cfg:
+    """One PE arithmetic configuration. Parameters match rtl/pe_param.v."""
+    IN_W: int = 8      # operand bits kept (top bits of each int8)
+    MUL: int = 0       # 0 = exact '*', 1 = explicit Baugh-Wooley array
+    TRUNC: int = 0     # array only: partial-product columns dropped
+    ACC_W: int = 20    # accumulator width
+    SAT: int = 0       # 0 wrap, 1 saturate
+    PSHIFT: int = 0    # product >> PSHIFT before accumulating
+    ROUND: int = 0     # 1 = round to nearest (operands, product shift) instead of truncating
+
+    @property
+    def is_baseline(self):
+        return (self.IN_W, self.MUL, self.TRUNC, self.ACC_W, self.SAT, self.PSHIFT, self.ROUND) == (8, 0, 0, 20, 0, 0, 0)
+
+    @property
+    def name(self):
+        if self.is_baseline:
+            return "baseline"
+        s = f"i{self.IN_W} T{self.TRUNC} p{self.PSHIFT} a{self.ACC_W} {'sat' if self.SAT else 'wrap'}"
+        return s + (" rnd" if self.ROUND else "") + (" ex" if self.MUL == 0 else "")
+
+    @staticmethod
+    def from_name(name):
+        """Inverse of .name, e.g. 'i6 T0 p4 a18 wrap rnd'."""
+        if name == "baseline":
+            return Cfg()
+        m = re.fullmatch(r"i(\d+) T(\d+) p(\d+) a(\d+) (wrap|sat)( rnd)?( ex)?", name.strip())
+        if not m:
+            raise ValueError(f"cannot parse config name '{name}'")
+        w, t_, p_, a_, s_, r_, x_ = m.groups()
+        return Cfg(int(w), 0 if x_ else 1, int(t_), int(a_), int(s_ == "sat"), int(p_), int(bool(r_)))
+
+    def valid(self):
+        return (2 <= self.IN_W <= 8 and self.MUL in (0, 1) and 0 <= self.TRUNC <= 2 * self.IN_W - 2
+                and (self.MUL == 1 or self.TRUNC == 0) and self.PSHIFT >= 0
+                and self.ACC_W >= 16 - self.PSHIFT and self.ACC_W <= 32 and self.SAT in (0, 1)
+                and self.ROUND in (0, 1) and not (self.ROUND and self.IN_W == 8 and self.PSHIFT == 0))
+
+    def params(self):
+        d = asdict(self)
+        return d
+
+
+BASELINE = Cfg()
+
+
+def grid(in_w=(8,), trunc=(0,), pshift=(0,), acc_w=(20,), sat=(0,), mul=(1,), rnd=(0,)):
+    """Cartesian product of the given values; invalid points dropped;
+    the baseline (exact int8 multiplier, 20-bit wrapping accumulator) first."""
+    seen, out = {BASELINE}, [BASELINE]
+    for w, t, p, a, s, m, r in itertools.product(in_w, trunc, pshift, acc_w, sat, mul, rnd):
+        c = Cfg(w, m, t, a, s, p, r)
+        if c.valid() and c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+PRESETS = {
+    "quick": dict(in_w=(8, 6), trunc=(0, 4), pshift=(0,), acc_w=(17, 20), sat=(0, 1)),
+    "default": dict(in_w=(8, 7, 6), trunc=(0, 2, 4, 6), pshift=(0, 2), acc_w=(15, 16, 17, 18, 20), sat=(0, 1)),
+}

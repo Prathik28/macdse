@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "macdse"
+version = "0.1.0"
+description = "Arithmetic design-space exploration for MAC / PE datapaths, using open EDA tools"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Prathik Amte" }]
+keywords = ["MAC", "accelerator", "approximate computing", "quantization", "yosys", "OpenSTA"]
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+
+[project.scripts]
+macdse = "macdse.cli:main"
+
+[tool.setuptools]
+packages = ["macdse"]
+
+[tool.setuptools.package-data]
+macdse = ["rtl/*.v", "tb/*.v", "data/*.gz"]

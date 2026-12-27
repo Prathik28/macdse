@@ -1,0 +1,109 @@
+/*
+ * Parameterized TinyMAC PE for arithmetic exploration (drop-in port list).
+ *
+ *   IN_W   operand precision: keeps the top IN_W bits of each int8 input
+ *          (truncation); the product is shifted back by 2*(8-IN_W), so
+ *          magnitudes stay comparable across settings. 2..8.
+ *   MUL    0 = exact '*' operator, 1 = explicit Baugh-Wooley AND array
+ *   TRUNC  MUL=1 only: drop partial-product columns below this weight and
+ *          add a constant 2^(TRUNC-1) compensation. 0 = exact array.
+ *   ACC_W  accumulator width, >= 16
+ *   SAT    0 = wrap on overflow (as TinyMAC), 1 = saturate
+ *   ROUND  1 = round to nearest instead of truncating: operands (when IN_W < 8,
+ *          saturating at 127) and the product shift (when PSHIFT > 0)
+ *   PSHIFT product is arithmetic-shifted right by this many bits before it is
+ *          accumulated (drops low bits so the accumulator can be narrower);
+ *          the accumulator then holds the true sum / 2^PSHIFT. Needs
+ *          ACC_W >= 16 - PSHIFT (for IN_W = 8).
+ *
+ * Defaults reproduce src/tinymac_pe.v exactly (checked in simulation).
+ * SPDX-License-Identifier: Apache-2.0
+ */
+`default_nettype none
+
+module pe_param #(
+    parameter IN_W  = 8,
+    parameter MUL   = 0,
+    parameter TRUNC = 0,
+    parameter ACC_W = 20,
+    parameter SAT   = 0,
+    parameter PSHIFT = 0,
+    parameter ROUND = 0
+) (
+    input  wire             clk,
+    input  wire             rst_n,
+    input  wire             clear,
+    input  wire             en,
+    input  wire [7:0]       a_in,
+    input  wire [7:0]       b_in,
+    output reg  [7:0]       a_out,
+    output reg  [7:0]       b_out,
+    output reg  [ACC_W-1:0] acc,
+    output reg              ovf
+);
+
+  localparam SH   = 2 * (8 - IN_W);
+  localparam COMP = (TRUNC > 0) ? (1 << (TRUNC - 1)) : 0;
+  localparam signed [31:0] RSH = (ROUND != 0 && PSHIFT > 0) ? (1 << (PSHIFT - 1)) : 0;
+
+  // optional round-to-nearest of each operand before its low bits are dropped
+  localparam OPRND = (ROUND != 0 && IN_W < 8);
+  localparam signed [8:0] RADD9 = OPRND ? (1 << (7 - IN_W)) : 0;
+  wire signed [8:0] a_s9 = $signed({a_in[7], a_in}) + RADD9;
+  wire signed [8:0] b_s9 = $signed({b_in[7], b_in}) + RADD9;
+  wire signed [7:0] a_use = OPRND ? ((a_s9 > 9'sd127) ? 8'sd127 : a_s9[7:0]) : a_in;
+  wire signed [7:0] b_use = OPRND ? ((b_s9 > 9'sd127) ? 8'sd127 : b_s9[7:0]) : b_in;
+  wire signed [IN_W-1:0] a_q = a_use[7 -: IN_W];
+  wire signed [IN_W-1:0] b_q = b_use[7 -: IN_W];
+
+  // ---- multiplier variants (all give a signed 16-bit product) ----
+  wire signed [15:0] prod_exact = a_q * b_q;
+
+  reg signed [15:0] prod_arr;
+  integer i, j;
+  always @* begin
+    prod_arr = 16'sd0;
+    for (i = 0; i < IN_W; i = i + 1)
+      for (j = 0; j < IN_W; j = j + 1)
+        if (i + j >= TRUNC) begin
+          if ((i == IN_W - 1) ^ (j == IN_W - 1))
+            prod_arr = prod_arr - ((a_q[i] & b_q[j]) << (i + j));
+          else
+            prod_arr = prod_arr + ((a_q[i] & b_q[j]) << (i + j));
+        end
+    prod_arr = prod_arr + COMP;
+  end
+
+  wire signed [15:0]      prod     = (MUL == 0) ? prod_exact : prod_arr;
+  wire signed [31:0]      prod_w   = prod;
+  wire signed [31:0]      prod_s32 = ((prod_w <<< SH) + RSH) >>> PSHIFT;
+  wire signed [ACC_W-1:0] prod_sh  = prod_s32[ACC_W-1:0];
+
+  // ---- accumulate: ACC_W+1 bit exact sum, then wrap or saturate ----
+  wire signed [ACC_W:0] sum_w   = $signed({acc[ACC_W-1], acc}) + $signed({prod_sh[ACC_W-1], prod_sh});
+  wire                  add_ovf = sum_w[ACC_W] != sum_w[ACC_W-1];
+  wire [ACC_W-1:0]      acc_max = {1'b0, {(ACC_W - 1){1'b1}}};
+  wire [ACC_W-1:0]      acc_min = {1'b1, {(ACC_W - 1){1'b0}}};
+  wire [ACC_W-1:0]      acc_nxt = (SAT != 0 && add_ovf) ? (sum_w[ACC_W] ? acc_min : acc_max)
+                                                         : sum_w[ACC_W-1:0];
+
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      a_out <= 8'h00;
+      b_out <= 8'h00;
+      acc   <= {ACC_W{1'b0}};
+      ovf   <= 1'b0;
+    end else begin
+      a_out <= a_in;
+      b_out <= b_in;
+      ovf   <= 1'b0;
+      if (clear) begin
+        acc <= {ACC_W{1'b0}};
+      end else if (en) begin
+        acc <= acc_nxt;
+        ovf <= add_ovf;
+      end
+    end
+  end
+
+endmodule

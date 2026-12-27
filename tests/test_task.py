@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+import csv, json, os, shutil, tempfile, unittest
+import numpy as np
+from macdse import config, emulate, model, taskeval, taskreport, tasks
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EX = os.path.join(HERE, "..", "examples")
+
+
+def laplace_data(rng, n=24, k=200, m=10):
+    A = np.clip(np.round(rng.laplace(0, 12, (n, k))), -127, 127).astype(np.int64)
+    B = np.clip(np.round(rng.laplace(0, 25, (k, m))), -127, 127).astype(np.int64)
+    return A, B
+
+
+class TestEmulator(unittest.TestCase):
+    def test_exact_for_operand_truncation_rounding_array_and_wrap(self):
+        A, B = laplace_data(np.random.default_rng(1))
+        for c in (config.BASELINE, config.Cfg(7, 1, 0, 22), config.Cfg(6, 1, 2, 22), config.Cfg(6, 1, 4, 22, 0, 0, 1),
+                  config.Cfg(5, 1, 6, 22, 0, 0, 1), config.Cfg(8, 1, 4, 20), config.Cfg(8, 0, 0, 12), config.Cfg(7, 1, 2, 14, 0, 0, 1)):
+            r = emulate.check(c, A, B)
+            self.assertEqual(r["max_abs_diff"], 0, c.name)             # includes wrapping accumulators that do overflow
+
+    def test_saturation_without_overflow_is_exact(self):
+        A, B = laplace_data(np.random.default_rng(2))
+        self.assertEqual(emulate.check(config.Cfg(8, 0, 0, 18, 1), A, B)["max_abs_diff"], 0)
+
+    def test_saturation_with_overflow_is_close(self):
+        A, B = laplace_data(np.random.default_rng(3))
+        self.assertLess(emulate.check(config.Cfg(8, 0, 0, 15, 1), A, B)["rel_rms_diff"], 0.02)
+
+    def test_product_shift_is_statistically_close(self):
+        A, B = laplace_data(np.random.default_rng(4))
+        r = emulate.check(config.Cfg(8, 0, 0, 18, 0, 3, 1), A, B)
+        self.assertLess(r["rel_rms_diff"], 0.02)
+        self.assertLess(abs(r["rel_bias"]), 0.005)
+
+    def test_same_name_different_weights_not_confused(self):
+        rng = np.random.default_rng(5)
+        A, B1 = laplace_data(rng); B2 = B1[::-1].copy()
+        e = emulate.Emulator(config.Cfg(7, 1, 2, 22))
+        for B in (B1, B2, B1):
+            np.testing.assert_array_equal(e.matmul("w", A, B), emulate.Emulator(config.Cfg(7, 1, 2, 22)).matmul("fresh", A, B))
+
+    def test_exact_matmul_matches_integers(self):
+        A, B = laplace_data(np.random.default_rng(6))
+        np.testing.assert_array_equal(emulate.exact_matmul("x", A, B), A @ B)
+
+
+class TestTasks(unittest.TestCase):
+    def test_load_task_from_file(self):
+        t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])
+        self.assertEqual(t.score_label, "error rate (%)")
+        self.assertRaises(ValueError, tasks.load_task, "no_colon_here")
+
+    def test_eval_task_matches_cycle_model(self):
+        """The emulator-driven task score must equal the exact cycle-model accuracy."""
+        from macdse import workloads
+        d = tempfile.mkdtemp()
+        try:
+            cfgs = [config.BASELINE, config.Cfg(8, 1, 4, 20), config.Cfg(6, 1, 2, 20, 0, 0, 1), config.Cfg(8, 0, 0, 16, 1)]
+            wl = workloads.DigitsWorkload(seeds=1)
+            rows = []
+            for c in cfgs:
+                r = wl.evaluate(c, model.product_table(c))
+                rows.append(dict(name=c.name, **c.params(), area_um2=1000 + 10 * len(rows), **r))
+            with open(os.path.join(d, "results.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+            meta, out = taskeval.run(d, os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"], names=[c.name for c in cfgs], log=lambda *_: None)
+            self.assertEqual(len(out), 4)
+            for r in out:
+                self.assertAlmostEqual(r["task_score"], 100 * (1 - r["accuracy"]), places=9, msg=r["name"])
+            taskeval.write(d, meta, out)
+            taskreport.build(d)
+            self.assertTrue(os.path.isfile(os.path.join(d, "task_report.md")))
+        finally:
+            shutil.rmtree(d)
+
+
+if __name__ == "__main__":
+    unittest.main()
