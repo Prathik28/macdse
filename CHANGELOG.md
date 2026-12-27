@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- GPT-2 small perplexity task and case study (`examples/gpt2_np.py`, `examples/gpt2_ppl_task.py`, `docs/case-gpt2.md`): a language model tolerates the least of the models tried (only exact Booth is free; any lossy config costs at least 11% perplexity), and activation scaling per token rather than per tensor halves exact int8's perplexity.
+
 ## 0.1.4 (2026-12-27)
 
 - CIFAR-10 CNN example task and case study (`examples/train_cifar_cnn.py`, `examples/cifar_cnn_task.py`, `docs/case-cifar10.md`): a harder vision task tolerates less (about -23% to -28% area at no loss, against about -55% on MNIST and Whisper); Booth keeps its area lead but not its power lead.

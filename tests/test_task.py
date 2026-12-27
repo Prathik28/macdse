@@ -91,6 +91,37 @@ class TestCifarCnnTask(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class TestGpt2Helpers(unittest.TestCase):
+    def test_safetensors_reader_and_per_token_scaling(self):
+        import json, struct
+        sys_path = os.path.join(EX)
+        import sys
+        sys.path.insert(0, sys_path)
+        import gpt2_np
+        d = tempfile.mkdtemp()
+        try:
+            a = np.arange(6, dtype=np.float32).reshape(2, 3)
+            raw = a.tobytes()
+            head = json.dumps({"transformer.w": {"dtype": "F32", "shape": [2, 3], "data_offsets": [0, len(raw)]}}).encode()
+            p = os.path.join(d, "m.safetensors")
+            with open(p, "wb") as f:
+                f.write(struct.pack("<Q", len(head)) + head + raw)
+            np.testing.assert_array_equal(gpt2_np.read_safetensors(p)["w"], a)         # prefix stripped
+            rng = np.random.default_rng(0)
+            x = rng.normal(0, 1, (64, 32)).astype(np.float32)
+            x[:, 3] *= 60                                                           # an outlier channel
+            W = {"w": rng.normal(0, 0.1, (32, 16)).astype(np.float32), "b": np.zeros(16, np.float32)}
+            ref = x @ W["w"]
+            err = {}
+            for act in ("token", "tensor"):
+                y = gpt2_np.int8_lin(W, emulate.exact_matmul, act)("n", x, "w", "b")
+                err[act] = float(np.sqrt(((y - ref) ** 2).mean()))
+            self.assertLess(err["token"], 1.0)
+            self.assertLessEqual(err["token"], err["tensor"] * 1.01)
+        finally:
+            shutil.rmtree(d)
+
+
 class TestTasks(unittest.TestCase):
     def test_load_task_from_file(self):
         t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])
