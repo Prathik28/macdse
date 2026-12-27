@@ -28,7 +28,7 @@ On a small quantized digit classifier (sky130 hd, typical corner, 20 MHz), narro
 
 The full study, with method and limits, is in [docs/study-tinymac-pe.md](docs/study-tinymac-pe.md).
 
-**Testing on a real model.** On Whisper-small's encoder ([docs/case-whisper-small.md](docs/case-whisper-small.md)) the digits picks fail (their accumulators overflow). A task-level check (word error rate on 278 words of test speech) showed 6-bit rounded operands with a 20-bit accumulator keep the exact-int8 WER at about −32% area and −38% power, while truncating instead of rounding, or a 19-bit accumulator on 6-bit operands, did not hold up. Sampled layers understated the accumulator width (19 bits sampled, 20 needed). Picks are workload-specific: run the tool on your own tensors and use `eval-task` for the decision.
+**Testing on a real model.** On Whisper-small's encoder ([docs/case-whisper-small.md](docs/case-whisper-small.md)) the digits picks fail (their accumulators overflow). A task-level check (word error rate on 278 words of test speech) showed 6-bit rounded operands with a 20-bit accumulator keep the exact-int8 WER at about −32% area and −38% power, while truncating instead of rounding, or a 19-bit accumulator on 6-bit operands, did not hold up. Sampled layers understated the accumulator width (19 bits sampled, 20 needed). A second case study ([docs/case-mnist-cnn.md](docs/case-mnist-cnn.md), a small CNN) found 5-bit rounded operands within two images of exact int8 at −44% area, and that the default baseline accumulator itself overflows on that network. Picks are workload-specific: run the tool on your own tensors and use `eval-task` for the decision.
 
 ## Quick start
 

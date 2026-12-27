@@ -58,6 +58,9 @@ def markdown(meta, rows, run_dir):
          + "".join(f"; {k} {v}" for k, v in meta["exact"].items() if k != "score") + ".",
          *([f"- The task sample has {int(meta['exact']['words'])} words: one word error is {100 / meta['exact']['words']:.2f} points, so differences of one or two words are noise."]
            if meta["exact"].get("words") else []),
+         *([f"- **Warning: the baseline config overflows on {100 * base['task_ovf_frac']:.4f}% of outputs in this task** (its 20-bit accumulator is too narrow), "
+            f"so it is not an exact reference; the score above is from exact int8 products."]
+           if isinstance(base.get("task_ovf_frac"), float) and base["task_ovf_frac"] > 0 else []),
          f"- {len(rows)} configs were run through the whole task with the PE emulator (see macdse/emulate.py for what is exact and what is approximate).",
          "", f"## Best config within each score budget (increase over the exact int8 baseline, in {unit} points)", "",
          "| Budget | Config | Area | " + ("Power | " if has_p else "") + "Layer loss | Score | Increase |",

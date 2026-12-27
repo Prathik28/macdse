@@ -47,6 +47,27 @@ class TestEmulator(unittest.TestCase):
         np.testing.assert_array_equal(emulate.exact_matmul("x", A, B), A @ B)
 
 
+class TestMnistCnnTask(unittest.TestCase):
+    def test_runs_with_random_weights_and_emulator_matches_exact(self):
+        rng = np.random.default_rng(0)
+        d = tempfile.mkdtemp()
+        try:
+            shapes = {"c1": (16, 1, 3, 3), "c2": (32, 16, 3, 3), "c3": (64, 32, 3, 3), "f1": (128, 3136), "f2": (10, 128)}
+            arrs = {}
+            for k, s in shapes.items():
+                arrs[k + ".weight"] = rng.normal(0, 0.1, s).astype(np.float32)
+                arrs[k + ".bias"] = rng.normal(0, 0.1, s[0]).astype(np.float32)
+            p = os.path.join(d, "m.npz")
+            np.savez(p, xte=rng.integers(0, 256, (30, 28, 28)).astype(np.uint8), yte=rng.integers(0, 10, 30), **arrs)
+            t = tasks.load_task(os.path.join(EX, "mnist_cnn_task.py") + ":MnistCnnErrorRate", [f"model={p}", "images=30", "batch=15"])
+            exact = t.run(emulate.exact_matmul)
+            wide = t.run(emulate.Emulator(config.Cfg(8, 0, 0, 32)).matmul)      # wide accumulator, exact multiplier: identical
+            self.assertEqual(exact["score"], wide["score"])
+            self.assertEqual(exact["images"], 30)
+        finally:
+            shutil.rmtree(d)
+
+
 class TestTasks(unittest.TestCase):
     def test_load_task_from_file(self):
         t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])

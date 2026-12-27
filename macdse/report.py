@@ -48,6 +48,8 @@ def markdown(rows, meta, path):
          *([f"- Note: {meta['note']}"] if meta.get("note") else []),
          *([f"- The largest exact dot product in this workload needs {meta['acc_bits']} signed accumulator bits. Narrower accumulators overflow somewhere: "
             f"wrapping then fails badly, saturating degrades gracefully."] if meta.get("acc_bits") else []),
+         *([f"- **Warning: the baseline's 20-bit accumulator is narrower than this workload needs ({meta['acc_bits']} bits), so the baseline itself overflows; "
+            f"compare against a config that does not."] if (meta.get("acc_bits") or 0) > 20 else []),
          f"- Baseline (exact int8 multiplier, 20-bit wrapping accumulator): {base['area_um2']:.0f} µm²"
          + (f", {base['p_total_uW']:.1f} µW" if has_p else "") + ".", "",
          f"## Best config within each loss budget (minimising {'power' if has_p else 'area'})", "",
