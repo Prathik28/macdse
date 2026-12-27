@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Radix-4 Booth multipliers in the sweep (`--mul 2`): exact Booth, and an approximate variant that drops its lowest rows (`--trunc` counts rows). RTL, Python model and emulator are bit-exact with each other (tested), so Booth configs also run in task-level checks. Case study: `docs/case-booth.md` (on the MNIST CNN, exact Booth is smaller but draws more power; Booth with dropped rows reaches -57% area and -39% power at no loss of accuracy, largely through asymmetric weight precision).
+
 ## 0.1.1 (2026-12-27)
 
 - Example task and case study for a small MNIST CNN (`examples/train_mnist_cnn.py`, `examples/mnist_cnn_task.py`, `docs/case-mnist-cnn.md`): convolutions as im2col matmuls through the same emulator.

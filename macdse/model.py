@@ -14,6 +14,22 @@ def wrap_np(x, bits):
     return ((x + (1 << (bits - 1))) & m) - (1 << (bits - 1))
 
 
+def booth_effective(bq, n, rows_dropped):
+    """The value a radix-4 Booth multiplier uses for the n-bit signed multiplier bq
+    when its `rows_dropped` lowest rows are removed: sum of d_k * 4**k for k >= rows_dropped."""
+    nr = (n + 1) // 2
+
+    def bit(j):                       # sign-extended bit j of bq; bit -1 is 0
+        if j < 0:
+            return 0
+        return (bq >> min(j, n - 1)) & 1
+
+    eff = 0
+    for k in range(rows_dropped, nr):
+        eff = eff + (-2 * bit(2 * k + 1) + bit(2 * k) + bit(2 * k - 1)) * (4 ** k)
+    return eff
+
+
 def product_table(c):
     """256x256 int64 table: raw byte pair -> value added to the accumulator
     (operand truncation, product variant, shift and ACC_W wrap included)."""
@@ -26,6 +42,8 @@ def product_table(c):
     aq, bq = a >> (8 - n), b >> (8 - n)
     if c.MUL == 0:
         p = aq * bq
+    elif c.MUL == 2:
+        p = aq * booth_effective(bq, n, c.TRUNC)
     else:
         p = np.zeros((256, 256), dtype=np.int64)
         for i in range(n):

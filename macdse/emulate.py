@@ -10,6 +10,9 @@ BLAS matmuls:
   * array multiplier with truncated columns (MUL=1, TRUNC>0): exact. The
     Baugh-Wooley partial products are bit-plane products, so the sum over K is
     n matmuls of a 0/1 bit plane with a weighted copy of B.
+  * radix-4 Booth (MUL=2), with or without dropped rows: exact. Booth recoding
+    of b only changes which value of b the product uses (booth_effective), so it
+    is a transform of the weights followed by a plain matmul.
   * accumulator wrap: exact (wrapping commutes with addition).
   * accumulator saturation: the final sum is clamped, then every output that
     could have saturated along the way (final sum beyond a quarter of the
@@ -24,7 +27,7 @@ approximation is visible instead of assumed.
 """
 import collections, dataclasses, zlib
 import numpy as np
-from .model import product_table, dot_pe, wrap_np
+from .model import product_table, dot_pe, wrap_np, booth_effective
 
 
 def _codes(x, cfg):
@@ -57,7 +60,9 @@ class Emulator:
         if key in self._plan:
             return self._plan[key]
         bq = _codes(B, c)
-        if c.MUL == 0 or c.TRUNC == 0:
+        if c.MUL == 2:
+            plan = ("lin", booth_effective(bq, n, c.TRUNC).astype(np.float64))
+        elif c.MUL == 0 or c.TRUNC == 0:
             plan = ("lin", bq.astype(np.float64))
         else:
             bits = [((bq >> j) & 1) for j in range(n)]

@@ -21,6 +21,25 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(len({c.name for c in g}), len(g))
 
 
+class TestBooth(unittest.TestCase):
+    def test_exact_booth_equals_exact_product_for_all_widths(self):
+        for n in range(2, 9):
+            np.testing.assert_array_equal(model.product_table(config.Cfg(n, 2, 0, 20)), model.product_table(config.Cfg(n, 0, 0, 20)))
+
+    def test_dropped_rows_round_the_multiplier(self):
+        for r in (1, 2, 3):
+            eff = np.array([model.booth_effective(np.int64(b), 8, r) for b in range(-128, 128)])
+            self.assertLessEqual(np.abs(eff - np.arange(-128, 128)).max(), 4 ** r // 2)
+
+    def test_config_validity_and_names(self):
+        self.assertTrue(config.Cfg(8, 2, 3, 20).valid())
+        self.assertFalse(config.Cfg(8, 2, 4, 20).valid())          # only 4 rows at 8 bits
+        self.assertFalse(config.Cfg(7, 2, 4, 20).valid())          # 4 rows at 7 bits too
+        for c in (config.Cfg(8, 2, 0, 20), config.Cfg(6, 2, 1, 18, 1, 2, 1)):
+            self.assertEqual(config.Cfg.from_name(c.name), c)
+            self.assertTrue(c.name.endswith("bth"))
+
+
 class TestModel(unittest.TestCase):
     def test_exact_table(self):
         tab = model.product_table(config.BASELINE)
@@ -139,7 +158,8 @@ class TestRtl(unittest.TestCase):
             for c in (config.BASELINE, config.Cfg(MUL=1, TRUNC=4, IN_W=6, ACC_W=17, SAT=1),
                       config.Cfg(MUL=1, TRUNC=2, PSHIFT=2, ACC_W=15), config.Cfg(IN_W=5, ACC_W=18),
                       config.Cfg(IN_W=6, MUL=1, TRUNC=2, ACC_W=18, ROUND=1), config.Cfg(IN_W=7, MUL=1, ACC_W=16, PSHIFT=3, ROUND=1, SAT=1),
-                      config.Cfg(IN_W=4, MUL=0, ACC_W=20, ROUND=1)):
+                      config.Cfg(IN_W=4, MUL=0, ACC_W=20, ROUND=1),
+                      config.Cfg(8, 2, 0, 20), config.Cfg(8, 2, 2, 18, 1), config.Cfg(7, 2, 1, 20, 0, 0, 1), config.Cfg(5, 2, 2, 20), config.Cfg(6, 2, 1, 20, 0, 2, 1)):
                 bm, br = sim.rtl_crosscheck(c, d, n=1500)
                 self.assertEqual(bm, 0, c.name)
                 if c.is_baseline:

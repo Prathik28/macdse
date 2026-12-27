@@ -28,7 +28,7 @@ On a small quantized digit classifier (sky130 hd, typical corner, 20 MHz), narro
 
 The full study, with method and limits, is in [docs/study-tinymac-pe.md](docs/study-tinymac-pe.md).
 
-**Testing on a real model.** On Whisper-small's encoder ([docs/case-whisper-small.md](docs/case-whisper-small.md)) the digits picks fail (their accumulators overflow). A task-level check (word error rate on 278 words of test speech) showed 6-bit rounded operands with a 20-bit accumulator keep the exact-int8 WER at about −32% area and −38% power, while truncating instead of rounding, or a 19-bit accumulator on 6-bit operands, did not hold up. Sampled layers understated the accumulator width (19 bits sampled, 20 needed). A second case study ([docs/case-mnist-cnn.md](docs/case-mnist-cnn.md), a small CNN) found 5-bit rounded operands within two images of exact int8 at −44% area, and that the default baseline accumulator itself overflows on that network. Picks are workload-specific: run the tool on your own tensors and use `eval-task` for the decision.
+**Testing on a real model.** On Whisper-small's encoder ([docs/case-whisper-small.md](docs/case-whisper-small.md)) the digits picks fail (their accumulators overflow). A task-level check (word error rate on 278 words of test speech) showed 6-bit rounded operands with a 20-bit accumulator keep the exact-int8 WER at about −32% area and −38% power, while truncating instead of rounding, or a 19-bit accumulator on 6-bit operands, did not hold up. Sampled layers understated the accumulator width (19 bits sampled, 20 needed). A second case study ([docs/case-mnist-cnn.md](docs/case-mnist-cnn.md), a small CNN) found 5-bit rounded operands within two images of exact int8 at −44% area, and that the default baseline accumulator itself overflows on that network. Radix-4 Booth multipliers are in the sweep too ([docs/case-booth.md](docs/case-booth.md)). Picks are workload-specific: run the tool on your own tensors and use `eval-task` for the decision.
 
 ## Quick start
 
@@ -66,12 +66,12 @@ macdse sweep ... --in-w 8,7,6,5 --trunc 0,2,4,6 --pshift 0,2,4 --acc-w 13,15,17,
 | Knob | Meaning |
 |---|---|
 | `--in-w` | operand bits kept (top bits of each int8) |
-| `--trunc` | partial-product columns dropped in an explicit Baugh-Wooley array, with constant compensation |
+| `--trunc` | multiplier approximation: for the array (`--mul 1`) the number of low partial-product columns dropped (with constant compensation); for Booth (`--mul 2`) the number of lowest radix-4 rows dropped |
 | `--acc-w` | accumulator width |
 | `--sat` | `0` wrap, `1` saturate |
 | `--pshift` | right-shift each product before accumulating, so the accumulator can be narrower |
 | `--round` | `1` round to nearest instead of truncating (operands, product shift); on real data truncation is biased and costs a lot of accuracy |
-| `--mul` | `1` explicit array (default), `0` the synthesis tool's `*` |
+| `--mul` | `1` explicit Baugh-Wooley array (default), `0` the synthesis tool's `*`, `2` radix-4 Booth (exact, or with its lowest rows dropped via `--trunc`); e.g. `--mul 0,1,2` compares all three |
 
 The baseline is always included: exact int8 multiplier, 20-bit wrapping accumulator.
 

@@ -4,9 +4,12 @@
  *   IN_W   operand precision: keeps the top IN_W bits of each int8 input
  *          (truncation); the product is shifted back by 2*(8-IN_W), so
  *          magnitudes stay comparable across settings. 2..8.
- *   MUL    0 = exact '*' operator, 1 = explicit Baugh-Wooley AND array
- *   TRUNC  MUL=1 only: drop partial-product columns below this weight and
+ *   MUL    0 = exact '*' operator, 1 = explicit Baugh-Wooley AND array,
+ *          2 = radix-4 Booth (b is recoded into ceil(IN_W/2) signed digits)
+ *   TRUNC  MUL=1: drop partial-product columns below this weight and
  *          add a constant 2^(TRUNC-1) compensation. 0 = exact array.
+ *          MUL=2: drop the TRUNC lowest Booth rows (b is effectively rounded to a
+ *          multiple of 4^TRUNC); no constant needed.
  *   ACC_W  accumulator width, >= 16
  *   SAT    0 = wrap on overflow (as TinyMAC), 1 = saturate
  *   ROUND  1 = round to nearest instead of truncating: operands (when IN_W < 8,
@@ -74,7 +77,31 @@ module pe_param #(
     prod_arr = prod_arr + COMP;
   end
 
-  wire signed [15:0]      prod     = (MUL == 0) ? prod_exact : prod_arr;
+  // ---- radix-4 Booth (MUL == 2): row k has digit d = -2*b[2k+1] + b[2k] + b[2k-1] ----
+  localparam NR = (IN_W + 1) / 2;
+  reg [2*NR:0] bx;                       // bx[i] = bit i-1 of b (bx[0] = 0), sign-extended
+  reg signed [15:0] prod_bth;
+  wire signed [15:0] a_ext = a_q;
+  integer jj, kk;
+  reg b2_, b1_, b0_, one_, two_, neg_;
+  reg [15:0] x_, t_;
+  always @* begin
+    bx[0] = 1'b0;
+    for (jj = 0; jj < 2 * NR; jj = jj + 1)
+      bx[jj + 1] = (jj < IN_W) ? b_q[jj] : b_q[IN_W - 1];
+    prod_bth = 16'sd0;
+    for (kk = TRUNC; kk < NR; kk = kk + 1) begin
+      b2_ = bx[2 * kk + 2]; b1_ = bx[2 * kk + 1]; b0_ = bx[2 * kk];
+      one_ = b1_ ^ b0_;
+      two_ = (b2_ & ~b1_ & ~b0_) | (~b2_ & b1_ & b0_);
+      neg_ = b2_ & ~(b1_ & b0_);
+      x_ = one_ ? a_ext : (two_ ? (a_ext <<< 1) : 16'sd0);
+      t_ = (x_ ^ {16{neg_}}) << (2 * kk);
+      prod_bth = prod_bth + t_ + ((neg_ ? 16'd1 : 16'd0) << (2 * kk));
+    end
+  end
+
+  wire signed [15:0]      prod     = (MUL == 0) ? prod_exact : ((MUL == 1) ? prod_arr : prod_bth);
   wire signed [31:0]      prod_w   = prod;
   wire signed [31:0]      prod_s32 = ((prod_w <<< SH) + RSH) >>> PSHIFT;
   wire signed [ACC_W-1:0] prod_sh  = prod_s32[ACC_W-1:0];
