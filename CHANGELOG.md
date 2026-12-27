@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-27)
 
 - wav2vec 2.0 base word-error-rate task and case study (`examples/wav2vec2_np.py`, `examples/wav2vec2_wer_task.py`, `docs/case-wav2vec2.md`): weights must stay at 8 bits while activations can drop to 6 (Booth, rounded: -26% area and -27% power at the exact-int8 WER); the default 20-bit accumulator overflows on about 5 outputs in 100 million and costs 11.5 WER points; the cheap layer-level sweep is a weaker guide on this model. Exposes the need for per-layer widths.
 
