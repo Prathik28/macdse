@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-27)
 
 - Example task and case study for a small MNIST CNN (`examples/train_mnist_cnn.py`, `examples/mnist_cnn_task.py`, `docs/case-mnist-cnn.md`): convolutions as im2col matmuls through the same emulator.
 - Reports now warn when the baseline's 20-bit accumulator is narrower than the workload needs (layer-level and task-level).
