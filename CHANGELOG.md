@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-27)
 
 - CIFAR-10 CNN example task and case study (`examples/train_cifar_cnn.py`, `examples/cifar_cnn_task.py`, `docs/case-cifar10.md`): a harder vision task tolerates less (about -23% to -28% area at no loss, against about -55% on MNIST and Whisper); Booth keeps its area lead but not its power lead.
 - Overflow percentages in task reports no longer round tiny values to 0.0000%.
