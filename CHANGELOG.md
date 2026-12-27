@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- ESM-2 150M protein language model task and case study (`examples/esm2_np.py`, `examples/esm2_mlm_task.py`, `docs/case-esm2.md`): masked-residue perplexity with all 182 weight matmuls on the PE. A protein model tolerates weight narrowing far better than GPT-2 (7-bit weights free at -25% area; 5-bit weights +3% perplexity at -39% area and -41% power with Booth); the layer-level sweep ranked configs best here (rank correlation 0.96).
+- `read_safetensors` can skip non-float tensors (`skip_other=True`).
+
 ## 0.1.6 (2026-12-27)
 
 - wav2vec 2.0 base word-error-rate task and case study (`examples/wav2vec2_np.py`, `examples/wav2vec2_wer_task.py`, `docs/case-wav2vec2.md`): weights must stay at 8 bits while activations can drop to 6 (Booth, rounded: -26% area and -27% power at the exact-int8 WER); the default 20-bit accumulator overflows on about 5 outputs in 100 million and costs 11.5 WER points; the cheap layer-level sweep is a weaker guide on this model. Exposes the need for per-layer widths.

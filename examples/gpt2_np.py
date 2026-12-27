@@ -6,8 +6,9 @@ import json, os, struct
 import numpy as np
 
 
-def read_safetensors(path):
-    """Minimal safetensors reader (no pickle): float32 tensors only."""
+def read_safetensors(path, skip_other=False):
+    """Minimal safetensors reader (no pickle): float32 tensors only (other dtypes are skipped
+    when skip_other is set, an error otherwise)."""
     with open(path, "rb") as f:
         n = struct.unpack("<Q", f.read(8))[0]
         header = json.loads(f.read(n))
@@ -17,7 +18,10 @@ def read_safetensors(path):
     for k, v in header.items():
         if k == "__metadata__":
             continue
-        assert v["dtype"] == "F32", f"{k}: {v['dtype']}"
+        if v["dtype"] != "F32":
+            if skip_other:
+                continue
+            raise AssertionError(f"{k}: {v['dtype']}")
         s, e = v["data_offsets"]
         out[k.replace("transformer.", "")] = np.frombuffer(mm[base + s:base + e], np.float32).reshape(v["shape"])
     return out

@@ -150,6 +150,34 @@ class TestWav2Vec2Helpers(unittest.TestCase):
         np.testing.assert_array_equal(one, many)
 
 
+class TestEsm2Helpers(unittest.TestCase):
+    def test_rotary_identity_fasta_and_masking(self):
+        import sys
+        sys.path.insert(0, EX)
+        import esm2_np, esm2_mlm_task
+        cos, sin = esm2_np.rotary(5)
+        x = np.random.default_rng(0).normal(size=(1, 2, 5, 32)).astype(np.float32)
+        np.testing.assert_allclose(esm2_np.rot(x, cos, sin)[:, :, 0], x[:, :, 0], atol=1e-6)        # position 0 is not rotated
+        np.testing.assert_allclose(np.linalg.norm(esm2_np.rot(x, cos, sin), axis=-1), np.linalg.norm(x, axis=-1), rtol=1e-5)
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "s.fasta")
+            with open(p, "w") as f:
+                f.write(">a\nMKTAYIAKQR\nQISFVK\n>b\nACDEFGHIKLMNPQRSTVWY\n>c\n" + "A" * 300 + "\n")
+            seqs = esm2_mlm_task.read_fasta(p, 10, 100)
+            self.assertEqual(seqs, ["MKTAYIAKQRQISFVK", "ACDEFGHIKLMNPQRSTVWY"])                       # the long one is skipped
+
+            class M:
+                tok = {c: i for i, c in enumerate("<cls> <pad> <eos> <unk> L A G V S E R T I D P K Q N F Y M H W C X B U Z O . - <null_1> <mask>".split())}
+                encode = esm2_np.ESM2.encode
+            ids, true, mask, pos = esm2_mlm_task.make_batches(M(), seqs, 2, 0.15, 0)[0]
+            self.assertTrue(((ids == esm2_np.MASK) == pos).all())
+            self.assertEqual(int(pos[0].sum()), 2)                                                    # round(0.15 * 16)
+            self.assertFalse(pos[:, 0].any())                                                         # never the <cls> position
+        finally:
+            shutil.rmtree(d)
+
+
 class TestTasks(unittest.TestCase):
     def test_load_task_from_file(self):
         t = tasks.load_task(os.path.join(EX, "digits_task.py") + ":DigitsErrorRate", ["seeds=1"])
