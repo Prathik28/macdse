@@ -40,6 +40,35 @@ class TestBooth(unittest.TestCase):
             self.assertTrue(c.name.endswith("bth"))
 
 
+class TestAsymmetricWidths(unittest.TestCase):
+    def test_symmetric_is_the_default(self):
+        self.assertEqual(config.Cfg(6, 1, 2, 20), config.Cfg(6, 1, 2, 20, 0, 0, 0, 6))
+        self.assertEqual(config.Cfg(6).B_W, 6)
+
+    def test_names_validity(self):
+        c = config.Cfg(8, 2, 1, 20, 0, 0, 1, 4)
+        self.assertEqual(c.name, "i8x4 T1 p0 a20 wrap rnd bth")
+        for c in (c, config.Cfg(5, 1, 3, 18, 1, 2, 1, 7), config.Cfg(8, 0, 0, 20, 0, 0, 0, 3)):
+            self.assertEqual(config.Cfg.from_name(c.name), c)
+        self.assertTrue(config.Cfg(8, 1, 10, 20, 0, 0, 0, 4).valid())       # up to a+b-2 columns
+        self.assertFalse(config.Cfg(8, 1, 11, 20, 0, 0, 0, 4).valid())
+        self.assertFalse(config.Cfg(8, 2, 2, 20, 0, 0, 0, 4).valid())       # only 2 Booth rows for a 4-bit b
+        self.assertFalse(config.Cfg(8, 0, 0, 20, 0, 0, 1, 8).valid())       # rounding with nothing to round
+
+    def test_exact_variants_agree(self):
+        for na, nb in ((8, 4), (3, 8), (6, 5), (7, 2)):
+            e = model.product_table(config.Cfg(na, 0, 0, 22, 0, 0, 0, nb))
+            np.testing.assert_array_equal(model.product_table(config.Cfg(na, 1, 0, 22, 0, 0, 0, nb)), e)
+            np.testing.assert_array_equal(model.product_table(config.Cfg(na, 2, 0, 22, 0, 0, 0, nb)), e)
+
+    def test_only_the_narrow_operand_loses_precision(self):
+        t = model.product_table(config.Cfg(8, 0, 0, 22, 0, 0, 0, 4))       # a exact, b keeps 4 bits
+        a = np.arange(-128, 128)
+        for b in (-128, -17, 0, 5, 100):
+            row = t[a & 255, b & 255]
+            np.testing.assert_array_equal(row, a * ((b >> 4) << 4))          # b truncated to a multiple of 16
+
+
 class TestModel(unittest.TestCase):
     def test_exact_table(self):
         tab = model.product_table(config.BASELINE)
@@ -159,7 +188,9 @@ class TestRtl(unittest.TestCase):
                       config.Cfg(MUL=1, TRUNC=2, PSHIFT=2, ACC_W=15), config.Cfg(IN_W=5, ACC_W=18),
                       config.Cfg(IN_W=6, MUL=1, TRUNC=2, ACC_W=18, ROUND=1), config.Cfg(IN_W=7, MUL=1, ACC_W=16, PSHIFT=3, ROUND=1, SAT=1),
                       config.Cfg(IN_W=4, MUL=0, ACC_W=20, ROUND=1),
-                      config.Cfg(8, 2, 0, 20), config.Cfg(8, 2, 2, 18, 1), config.Cfg(7, 2, 1, 20, 0, 0, 1), config.Cfg(5, 2, 2, 20), config.Cfg(6, 2, 1, 20, 0, 2, 1)):
+                      config.Cfg(8, 2, 0, 20), config.Cfg(8, 2, 2, 18, 1), config.Cfg(7, 2, 1, 20, 0, 0, 1), config.Cfg(5, 2, 2, 20), config.Cfg(6, 2, 1, 20, 0, 2, 1),
+                      config.Cfg(8, 0, 0, 20, 0, 0, 0, 4), config.Cfg(6, 1, 2, 20, 0, 0, 1, 3), config.Cfg(8, 2, 1, 20, 0, 0, 0, 5),
+                      config.Cfg(5, 2, 1, 20, 0, 0, 1, 7), config.Cfg(4, 1, 3, 20, 1, 0, 1, 8), config.Cfg(7, 2, 0, 22, 0, 2, 1, 2)):
                 bm, br = sim.rtl_crosscheck(c, d, n=1500)
                 self.assertEqual(bm, 0, c.name)
                 if c.is_baseline:

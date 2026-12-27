@@ -33,24 +33,26 @@ def booth_effective(bq, n, rows_dropped):
 def product_table(c):
     """256x256 int64 table: raw byte pair -> value added to the accumulator
     (operand truncation, product variant, shift and ACC_W wrap included)."""
-    n, sh = c.IN_W, 2 * (8 - c.IN_W)
+    na, nb = c.IN_W, c.B_W
+    sh = (8 - na) + (8 - nb)
     a = wrap_np(np.arange(256), 8)[:, None]      # signed byte values
     b = wrap_np(np.arange(256), 8)[None, :]
-    if c.ROUND and n < 8:                        # round to nearest, saturating at 127
-        add = 1 << (7 - n)
-        a, b = np.minimum(a + add, 127), np.minimum(b + add, 127)
-    aq, bq = a >> (8 - n), b >> (8 - n)
+    if c.ROUND and na < 8:                       # round to nearest, saturating at 127
+        a = np.minimum(a + (1 << (7 - na)), 127)
+    if c.ROUND and nb < 8:
+        b = np.minimum(b + (1 << (7 - nb)), 127)
+    aq, bq = a >> (8 - na), b >> (8 - nb)
     if c.MUL == 0:
         p = aq * bq
     elif c.MUL == 2:
-        p = aq * booth_effective(bq, n, c.TRUNC)
+        p = aq * booth_effective(bq, nb, c.TRUNC)
     else:
         p = np.zeros((256, 256), dtype=np.int64)
-        for i in range(n):
-            for j in range(n):
+        for i in range(na):
+            for j in range(nb):
                 if i + j >= c.TRUNC:
                     t = (((aq >> i) & 1) & ((bq >> j) & 1)) << (i + j)
-                    p = p - t if ((i == n - 1) ^ (j == n - 1)) else p + t
+                    p = p - t if ((i == na - 1) ^ (j == nb - 1)) else p + t
         if c.TRUNC > 0:
             p = p + (1 << (c.TRUNC - 1))
     p = wrap_np(p, 16)

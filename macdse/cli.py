@@ -29,7 +29,7 @@ def _refine_configs(prev_dir):
     out = []
     for r in rows:
         if r["name"] in keep:
-            out.append(config.Cfg(*(int(r.get(k, 0)) for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND"))))
+            out.append(config.Cfg(*(int(r.get(k, 0)) for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND", "B_W"))))
     return sorted(out, key=lambda c: not c.is_baseline)
 
 
@@ -41,7 +41,7 @@ def cmd_sweep(a):
     if a.power:
         tools.need("sta", a.sta)
     grid = dict(config.PRESETS[a.preset])
-    for k, flag in (("in_w", a.in_w), ("trunc", a.trunc), ("pshift", a.pshift), ("acc_w", a.acc_w), ("sat", a.sat), ("mul", a.mul), ("rnd", a.round)):
+    for k, flag in (("in_w", a.in_w), ("trunc", a.trunc), ("pshift", a.pshift), ("acc_w", a.acc_w), ("sat", a.sat), ("mul", a.mul), ("rnd", a.round), ("b_w", a.b_w)):
         if flag:
             grid[k] = _ints(flag)
     cfgs = config.grid(**grid)
@@ -102,8 +102,8 @@ def main(argv=None):
     s.add_argument("--liberty", required=True, help="standard-cell liberty (.lib) file")
     s.add_argument("--out", default="macdse_out")
     s.add_argument("--preset", choices=list(config.PRESETS), default="default")
-    for k in ("in-w", "trunc", "pshift", "acc-w", "sat", "mul", "round"):
-        s.add_argument(f"--{k}", help=f"comma list overriding the preset ({k})")
+    for k in ("in-w", "b-w", "trunc", "pshift", "acc-w", "sat", "mul", "round"):
+        s.add_argument(f"--{k}", help=("widths of operand b, 0 = same as --in-w (operand a)" if k == "b-w" else f"comma list overriding the preset ({k})"))
     s.add_argument("--refine", metavar="DIR", help="re-run only the front and per-budget picks of an earlier sweep in DIR (use with --power)")
     s.add_argument("--only", help="comma list of config names (as printed in reports) to run instead of a grid")
     s.add_argument("--power", action="store_true", help="gate-level simulation + OpenSTA power (needs sta)")

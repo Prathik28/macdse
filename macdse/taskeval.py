@@ -47,7 +47,7 @@ def select(rows, fronts=2, names=None):
 
 
 def cfg_of(r):
-    return config.Cfg(*(int(r.get(k, 0)) for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND")))
+    return config.Cfg(*(int(r.get(k, 0)) for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND", "B_W")))
 
 
 def run(run_dir, spec, args, fronts=2, names=None, jobs=1, append=False, log=print):

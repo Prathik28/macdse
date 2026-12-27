@@ -2,7 +2,7 @@
 // prints one line per vector: "<acc> <ovf> <ref_acc> <ref_ovf>" (hex).
 `timescale 1ns/1ps
 module tb_pe;
-  parameter IN_W = 8, MUL = 0, TRUNC = 0, ACC_W = 20, SAT = 0, PSHIFT = 0, ROUND = 0, N = 1;
+  parameter IN_W = 8, MUL = 0, TRUNC = 0, ACC_W = 20, SAT = 0, PSHIFT = 0, ROUND = 0, B_W = 0, N = 1;
   reg clk = 0, rst_n = 0, clear = 0, en = 0;
   reg [7:0] a = 0, b = 0;
   wire [7:0] ao, bo, rao, rbo;
@@ -10,7 +10,7 @@ module tb_pe;
   wire [19:0] racc;
   wire ovf, rovf;
 
-  pe_param #(.IN_W(IN_W), .MUL(MUL), .TRUNC(TRUNC), .ACC_W(ACC_W), .SAT(SAT), .PSHIFT(PSHIFT), .ROUND(ROUND)) dut (
+  pe_param #(.IN_W(IN_W), .MUL(MUL), .TRUNC(TRUNC), .ACC_W(ACC_W), .SAT(SAT), .PSHIFT(PSHIFT), .ROUND(ROUND), .B_W(B_W)) dut (
       .clk(clk), .rst_n(rst_n), .clear(clear), .en(en), .a_in(a), .b_in(b),
       .a_out(ao), .b_out(bo), .acc(acc), .ovf(ovf));
   tinymac_pe ref_pe (

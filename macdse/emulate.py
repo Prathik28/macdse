@@ -5,7 +5,7 @@ Running every multiply through the cycle model (model.dot_pe) costs N*M*K table
 lookups, far too slow for a real network. The emulator instead uses ordinary
 BLAS matmuls:
 
-  * operand truncation / rounding (IN_W, ROUND): exact. The PE product is
+  * operand truncation / rounding (IN_W, B_W, ROUND): exact. The PE product is
     f(a)*f(b), so the matmul of the transformed operands is the PE result.
   * array multiplier with truncated columns (MUL=1, TRUNC>0): exact. The
     Baugh-Wooley partial products are bit-plane products, so the sum over K is
@@ -30,9 +30,8 @@ import numpy as np
 from .model import product_table, dot_pe, wrap_np, booth_effective
 
 
-def _codes(x, cfg):
+def _codes(x, cfg, n):
     """int8 values -> n-bit operand codes as the PE sees them (signed)."""
-    n = cfg.IN_W
     a = x.astype(np.int64)
     if cfg.ROUND and n < 8:
         a = np.minimum(a + (1 << (7 - n)), 127)
@@ -48,30 +47,29 @@ class Emulator:
         self._tab = product_table(cfg) if cfg.SAT else None
         self.n_out = self.n_ovf = 0          # outputs seen / outputs whose sum left the accumulator range
         self._plan = collections.OrderedDict()      # prepared weights, oldest evicted over PLAN_BUDGET
-        n = cfg.IN_W
-        self.sh = 2 * (8 - n)
+        self.sh = (8 - cfg.IN_W) + (8 - cfg.B_W)
         if cfg.PSHIFT:
             self._tab0 = product_table(dataclasses.replace(cfg, PSHIFT=0, ACC_W=32))
 
     # -- weights are constant across calls: prepare once per name -------------
     def _prep(self, name, B):
-        c, n = self.cfg, self.cfg.IN_W
+        c, na, nb = self.cfg, self.cfg.IN_W, self.cfg.B_W
         key = (name, B.shape, zlib.crc32(np.ascontiguousarray(B, dtype=np.int16).tobytes()))   # same name may carry different weights
         if key in self._plan:
             return self._plan[key]
-        bq = _codes(B, c)
+        bq = _codes(B, c, nb)
         if c.MUL == 2:
-            plan = ("lin", booth_effective(bq, n, c.TRUNC).astype(np.float64))
+            plan = ("lin", booth_effective(bq, nb, c.TRUNC).astype(np.float64))
         elif c.MUL == 0 or c.TRUNC == 0:
             plan = ("lin", bq.astype(np.float64))
         else:
-            bits = [((bq >> j) & 1) for j in range(n)]
+            bits = [((bq >> j) & 1) for j in range(nb)]
             planes = []
-            for i in range(n):
+            for i in range(na):
                 bt = np.zeros(bq.shape, dtype=np.float64)
-                for j in range(n):
+                for j in range(nb):
                     if i + j >= c.TRUNC:
-                        sgn = -1.0 if ((i == n - 1) ^ (j == n - 1)) else 1.0
+                        sgn = -1.0 if ((i == na - 1) ^ (j == nb - 1)) else 1.0
                         bt += sgn * (1 << j) * bits[j]
                 planes.append(bt)
             plan = ("arr", planes)
@@ -83,15 +81,15 @@ class Emulator:
 
     def matmul(self, name, A, B):
         """A [N,K], B [K,M] int8-range ints -> int64 [N,M] approximating the PE."""
-        c, n = self.cfg, self.cfg.IN_W
+        c, na = self.cfg, self.cfg.IN_W
         K = A.shape[1]
         kind, plan = self._prep(name, B)
-        aq = _codes(A, c)
+        aq = _codes(A, c, na)
         if kind == "lin":
             tot = aq.astype(np.float64) @ plan
         else:
             tot = np.zeros((A.shape[0], B.shape[1]), dtype=np.float64)
-            for i in range(n):
+            for i in range(na):
                 tot += (1 << i) * (((aq >> i) & 1).astype(np.float64) @ plan[i])
             if c.TRUNC > 0:
                 tot += K * (1 << (c.TRUNC - 1))

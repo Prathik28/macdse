@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Separate operand widths: `--b-w` sets the bits kept of operand `b` independently of `--in-w` (operand `a`), through the RTL (`B_W`), model, emulator, synthesis and reports. Names show `i8x4`. Symmetric configs are unchanged (old CSVs load as before).
 - Radix-4 Booth multipliers in the sweep (`--mul 2`): exact Booth, and an approximate variant that drops its lowest rows (`--trunc` counts rows). RTL, Python model and emulator are bit-exact with each other (tested), so Booth configs also run in task-level checks. Case study: `docs/case-booth.md` (on the MNIST CNN, exact Booth is smaller but draws more power; Booth with dropped rows reaches -57% area and -39% power at no loss of accuracy, largely through asymmetric weight precision).
 
 ## 0.1.1 (2026-12-27)

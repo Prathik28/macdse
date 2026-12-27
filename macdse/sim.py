@@ -30,7 +30,7 @@ def rtl_crosscheck(cfg, workdir, n=2000, iverilog=None, vvp=None):
     vf, out = os.path.join(workdir, "rtl_vec.hex"), os.path.join(workdir, "rtl.vvp")
     _write_vecs(vf, vecs)
     cmd = [tools.need("iverilog", iverilog), "-g2012", "-o", out] + \
-          [f"-Ptb_pe.{k}={getattr(cfg, k)}" for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND")] + \
+          [f"-Ptb_pe.{k}={getattr(cfg, k)}" for k in ("IN_W", "MUL", "TRUNC", "ACC_W", "SAT", "PSHIFT", "ROUND", "B_W")] + \
           [f"-Ptb_pe.N={n}", os.path.join(TB, "tb_pe.v"), os.path.join(RTL, "pe_param.v"), os.path.join(RTL, "pe_ref.v")]
     tools.run(cmd)
     res = tools.run([tools.need("vvp", vvp), out, f"+vec={vf}"])

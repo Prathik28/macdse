@@ -106,7 +106,7 @@ def plot(rows, meta, path):
         bad = [r for r in vis if r.get("ovf", 0) > OVF_LIMIT]
         ax.scatter([r[k] for r in bad], [r["loss"] for r in bad], s=14, color=DOT, zorder=2)
         for grp, col in ((lambda w: w >= 8, BLUE), (lambda w: w == 7, ORANGE), (lambda w: w <= 6, AQUA)):
-            pts = [r for r in vis if r.get("ovf", 0) <= OVF_LIMIT and grp(r["IN_W"])]
+            pts = [r for r in vis if r.get("ovf", 0) <= OVF_LIMIT and grp(min(r["IN_W"], r.get("B_W", r["IN_W"])))]
             ax.scatter([r[k] for r in pts], [r["loss"] for r in pts], s=24, color=col, edgecolors="white", linewidths=0.6, zorder=3)
         f = front([r for r in rows if r.get("ovf", 0) <= OVF_LIMIT and r["loss"] <= top], k)
         ax.step([r[k] for r in f], [r["loss"] for r in f], where="post", color=INK, lw=1.4, zorder=4)
@@ -120,9 +120,9 @@ def plot(rows, meta, path):
         off = len([r for r in rows if r["loss"] > top])
         if off:
             ax.text(0, -0.17, f"{off} configs above {top:.3g} are off-scale", transform=ax.transAxes, fontsize=8, color=MUTED)
-    h = [Line2D([], [], marker="o", color="w", markerfacecolor=BLUE, markersize=7, label="8-bit operands"),
-         Line2D([], [], marker="o", color="w", markerfacecolor=ORANGE, markersize=7, label="7-bit"),
-         Line2D([], [], marker="o", color="w", markerfacecolor=AQUA, markersize=7, label="≤ 6-bit"),
+    h = [Line2D([], [], marker="o", color="w", markerfacecolor=BLUE, markersize=7, label="narrower operand 8-bit"),
+         Line2D([], [], marker="o", color="w", markerfacecolor=ORANGE, markersize=7, label="narrower operand 7-bit"),
+         Line2D([], [], marker="o", color="w", markerfacecolor=AQUA, markersize=7, label="narrower operand ≤ 6-bit"),
          Line2D([], [], marker="o", color="w", markerfacecolor=DOT, markersize=6, label="accumulator overflows"),
          Line2D([], [], color=INK, lw=1.4, label="Pareto front"),
          Line2D([], [], marker="o", color="w", markerfacecolor="none", markeredgecolor=INK, markeredgewidth=1.5, markersize=8, label="best within budget")]

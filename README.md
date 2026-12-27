@@ -65,7 +65,8 @@ macdse sweep ... --in-w 8,7,6,5 --trunc 0,2,4,6 --pshift 0,2,4 --acc-w 13,15,17,
 
 | Knob | Meaning |
 |---|---|
-| `--in-w` | operand bits kept (top bits of each int8) |
+| `--in-w` | bits kept of operand `a` (top bits of the int8), the activations in the bundled tasks |
+| `--b-w` | bits kept of operand `b`, the weights; `0` (default) means the same as `--in-w`. `--in-w 8 --b-w 4,3` gives 8-bit activations with 4 or 3-bit weights. Names print as `i8x4` (a bits x b bits) |
 | `--trunc` | multiplier approximation: for the array (`--mul 1`) the number of low partial-product columns dropped (with constant compensation); for Booth (`--mul 2`) the number of lowest radix-4 rows dropped |
 | `--acc-w` | accumulator width |
 | `--sat` | `0` wrap, `1` saturate |

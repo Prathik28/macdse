@@ -111,8 +111,8 @@ def plot(meta, rows, run_dir):
     vis = [r for r in rows if -0.05 * top <= r["task_delta"] <= top]
     bad = [r for r in vis if not _safe(r)]
     ax.scatter([r["area_um2"] for r in bad], [r["task_delta"] for r in bad], s=22, color=DOT, zorder=2)
-    for grp, col, lab in ((lambda w: w >= 8, BLUE, "8-bit operands"), (lambda w: w == 7, ORANGE, "7-bit"), (lambda w: w <= 6, AQUA, "≤ 6-bit")):
-        pts = [r for r in vis if _safe(r) and grp(r["IN_W"])]
+    for grp, col, lab in ((lambda w: w >= 8, BLUE, "narrower operand 8-bit"), (lambda w: w == 7, ORANGE, "narrower operand 7-bit"), (lambda w: w <= 6, AQUA, "narrower operand ≤ 6-bit")):
+        pts = [r for r in vis if _safe(r) and grp(min(r["IN_W"], r.get("B_W", r["IN_W"])))]
         ax.scatter([r["area_um2"] for r in pts], [r["task_delta"] for r in pts], s=34, color=col, edgecolors="white", linewidths=0.7, zorder=3, label=lab)
     ok = [r for r in rows if _safe(r) and r["task_delta"] <= top]
     f = report.front(ok, "area_um2", "task_delta")

@@ -41,8 +41,38 @@ Best area for each task-error budget, among configs with no overflow:
 
 1. **Exact Booth saves area but costs power.** At 8 bits it is 21% smaller than the baseline but draws 13% more power (and 27% more than the explicit array): the recoding and row-select logic switch a lot. The sky130 result repeats on Nangate45 (area about the same as the array, power about 15% higher). If power matters more than area, exact Booth is not the choice here.
 2. **Booth with dropped rows is the best multiplier in this sweep.** At zero task-error increase it is −57% area and −39% power, against −29% and −28% for the best array or `*` configuration. At a 0.25-point budget it reaches −63% area.
-3. **Much of that gain is probably asymmetric precision rather than Booth as such (not yet tested).** Dropping rows rounds only the weights, so a 7-bit-activation, roughly 3 to 4-bit-weight multiplier results, while `--in-w` narrows both operands together. A symmetric array cannot express that, so the comparison may favour Booth. A fair test needs separate operand widths for the array and `*` multipliers too (on the list below). The Booth variant is still a good way to get that asymmetry cheaply.
+3. **Part of that gain was asymmetric precision, and the next section tests it.** Dropping rows rounds only the weights, while `--in-w` narrowed both operands together, so this comparison favoured Booth. The Booth variant is still a good way to get that asymmetry cheaply.
 4. **The same arithmetic can differ in power by more than in area.** Compare the exact-Booth and array rows above: a smaller area was a larger power.
+
+## Fair comparison: separate operand widths (`--b-w`)
+
+`--b-w` now sets the bits kept of the weights independently of `--in-w` (the activations), for every multiplier. The same MNIST CNN, sky130, 22-bit accumulators, 354 configs (activation width 8 to 5, weight width 8 to 2, 0 to 2 dropped columns or rows, truncating or rounding, `*`, array and Booth); the 117 best by (area, layer error) through the full task. Names read `i5x4`: 5-bit activations, 4-bit weights.
+
+Best area for each task-error budget among configs with no overflow (baseline 4551 µm², 71.7 µW, exact int8 error 1.09%):
+
+| Error increase allowed | `*` | array | Booth |
+|---|---|---|---|
+| ≤ 0.0 | −41% (`i6x5` rounded) | −39% (`i6x5` rounded) | **−58%** (`i5x8`, 2 rows dropped, rounded) |
+| ≤ 0.1 | −46% (`i7x4` rounded) | −44% (`i5`, rounded) | **−59%** (`i6x5`, 1 row dropped) |
+| ≤ 0.25 | −53% (`i5x4` rounded) | −50% (`i5x4` rounded) | **−63%** (`i5x7`, 2 rows dropped) |
+
+With power for the finalists:
+
+| Config | Area | Power | Error rate |
+|---|---|---|---|
+| array `i6x5`, rounded | −39% | −34% | 1.05% |
+| `*` `i6x5`, rounded | −41% | −26% | 1.05% |
+| array `i5x4`, rounded | −50% | −43% | 1.20% |
+| `*` `i5x4`, rounded | −52% | −38% | 1.20% |
+| **Booth `i5x8`, 2 rows dropped, rounded** | **−58%** | **−40%** | **1.03%** |
+| Booth `i6x5`, 1 row dropped | −59% | −42% | 1.11% |
+| **Booth `i5x7`, 2 rows dropped** | **−63%** | **−47%** | **1.22%** |
+
+![task-level, separate operand widths](img/booth_asym_task_error.png)
+
+- **Asymmetry explains part of the earlier gap, not all of it.** At zero error increase the best non-Booth multiplier improved from −29% area (symmetric) to −39% to −41% (separate widths: 6-bit activations, 5-bit weights). Booth with dropped rows is still ahead, at −58% area and −40% power, a margin of about 17 points of area. Weights rounded by dropping Booth rows are cheaper than the same precision reached by narrowing `b` in an array.
+- **Power tells a different story from area for the plain multipliers.** The synthesis tool's `*` is slightly smaller than the explicit array but draws more power (for example −26% against −34% at `i6x5`).
+- **Selection caveat.** Only the 117 configs on the best five (area, layer error) layers were run at the task level, which contains fewer array and `*` configs than Booth ones (18 and 23 against 76), so a still better array or `*` config outside that set cannot be ruled out.
 
 ## Limits
 
@@ -52,4 +82,4 @@ Best area for each task-error budget, among configs with no overflow:
 
 ## Next
 
-Separate operand widths for `a` and `b` (a fairer comparison for all multipliers), Booth on the Whisper task, and approximate Booth encoders (not only dropped rows).
+Booth on the Whisper task, approximate Booth encoders (not only dropped rows), and running every array and `*` config at the task level rather than only the front.

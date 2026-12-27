@@ -18,7 +18,8 @@ class TestEmulator(unittest.TestCase):
         A, B = laplace_data(np.random.default_rng(1))
         for c in (config.BASELINE, config.Cfg(7, 1, 0, 22), config.Cfg(6, 1, 2, 22), config.Cfg(6, 1, 4, 22, 0, 0, 1),
                   config.Cfg(5, 1, 6, 22, 0, 0, 1), config.Cfg(8, 1, 4, 20), config.Cfg(8, 0, 0, 12), config.Cfg(7, 1, 2, 14, 0, 0, 1),
-                  config.Cfg(8, 2, 0, 20), config.Cfg(8, 2, 2, 20), config.Cfg(7, 2, 1, 22, 0, 0, 1), config.Cfg(5, 2, 2, 22)):
+                  config.Cfg(8, 2, 0, 20), config.Cfg(8, 2, 2, 20), config.Cfg(7, 2, 1, 22, 0, 0, 1), config.Cfg(5, 2, 2, 22),
+                  config.Cfg(8, 0, 0, 22, 0, 0, 0, 4), config.Cfg(6, 1, 2, 22, 0, 0, 1, 3), config.Cfg(8, 2, 1, 22, 0, 0, 0, 5), config.Cfg(5, 1, 0, 22, 0, 0, 1, 7)):
             r = emulate.check(c, A, B)
             self.assertEqual(r["max_abs_diff"], 0, c.name)             # includes wrapping accumulators that do overflow
 
