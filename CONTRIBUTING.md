@@ -19,6 +19,10 @@ PYTHONPATH=. python -m unittest discover -s tests -v
 
 Set `MACDSE_LIBERTY` to a Liberty file (for example a sky130 typical-corner file) to include the end-to-end sweep test, and `MACDSE_STA` to an OpenSTA binary to include the power flow.
 
+## Checking a patch before pushing
+
+`scripts/check_patch.sh PATCH [BASE]` applies a patch file (or checks a branch) on a scratch branch and checks authorship, AI-attribution text, private paths, secrets, large files and model weights, the changelog, and the tests, then prints PASS/WARN/FAIL. Set `EXPECTED_NAME` and `EXPECTED_EMAIL` if the author is not the default.
+
 ## Guidelines
 
 - Keep the RTL, the Python model and the emulator in step: any new arithmetic option needs the same behaviour in `macdse/rtl/pe_param.v`, `macdse/model.py` and (for task runs) `macdse/emulate.py`, plus a test that compares them.
