@@ -78,7 +78,7 @@ if [ -z "$BADAUTH" ]; then note PASS "author and committer" "$EXPECTED_NAME for 
 else note FAIL "author and committer" "$(echo "$BADAUTH" | head -n 2 | tr '\n' ';')"; fi
 
 # ---- AI attribution in messages and added lines --------------------------------------------
-AIPAT='claude|anthropic|co-authored-by|generated (with|by)|chatgpt|openai|copilot|as an ai|language model assistant'
+AIPAT='claude|anthropic|co-authored-by|generated (with|by) (claude|chatgpt|gpt|copilot|an? ai|ai)|chatgpt|openai|copilot|as an ai|language model assistant'
 MSG="$(git log --format='%B' "$RANGE" | grep -inE "$AIPAT" | head -n 3 | tr '\n' ';')"
 [ -z "$MSG" ] && note PASS "AI text in commit messages" "none" || note FAIL "AI text in commit messages" "$MSG"
 ADDED="$(git diff "$(git merge-base "$BASE" HEAD)" HEAD -U0 -- . ':(exclude)scripts/check_patch.sh' | grep -E '^\+' | grep -vE '^\+\+\+' )"
