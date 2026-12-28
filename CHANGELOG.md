@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `THIRD_PARTY.md`: licenses of the bundled data and of every model, dataset and tool the examples use, looked up from their sources (closes the open question on the UCI digits license: CC BY 4.0).
+
 - `docs/tutorial.md` (15-minute walkthrough, every command verified in a fresh environment) and `examples/export_template.py` (export the int8 operands of your own PyTorch model).
 - `docs/summary.md` with a table and chart across the six models, regenerated from the result CSVs by `scripts/make_summary.py`.
 - `scripts/check_patch.sh`: apply and check a patch or branch (authorship, AI text, private paths, secrets, large files, changelog, tests).

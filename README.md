@@ -127,4 +127,4 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Re
 
 ## License
 
-Apache-2.0. `macdse/data/digits.csv.gz` is the UCI "Optical Recognition of Handwritten Digits" test set (E. Alpaydin, C. Kaynak), redistributed from the scikit-learn data directory; see the UCI page for its terms. `macdse/rtl/pe_ref.v` is the TinyMAC PE.
+Apache-2.0. Third-party data, models and tools, with their licenses, are listed in [THIRD_PARTY.md](THIRD_PARTY.md). `macdse/data/digits.csv.gz` is the UCI "Optical Recognition of Handwritten Digits" test set (E. Alpaydin, C. Kaynak; CC BY 4.0), as shipped with scikit-learn. `macdse/rtl/pe_ref.v` is the TinyMAC PE.
