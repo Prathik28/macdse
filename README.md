@@ -32,6 +32,8 @@ The full study, with method and limits, is in [docs/study-tinymac-pe.md](docs/st
 
 ## Quick start
 
+New here? [docs/tutorial.md](docs/tutorial.md) walks through it in 15 minutes, and [docs/summary.md](docs/summary.md) compares what was found across six models.
+
 Requirements: Python 3.9+, `numpy`, [yosys](https://github.com/YosysHQ/yosys), [Icarus Verilog](https://github.com/steveicarus/iverilog); `matplotlib` for plots; [OpenSTA](https://github.com/The-OpenROAD-Project/OpenSTA) for power. Any Liberty (`.lib`) file works.
 
 ```sh

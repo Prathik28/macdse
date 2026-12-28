@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `docs/tutorial.md` (15-minute walkthrough, every command verified in a fresh environment) and `examples/export_template.py` (export the int8 operands of your own PyTorch model).
+- `docs/summary.md` with a table and chart across the six models, regenerated from the result CSVs by `scripts/make_summary.py`.
+- `scripts/check_patch.sh`: apply and check a patch or branch (authorship, AI text, private paths, secrets, large files, changelog, tests).
+
 ## 0.1.7 (2026-12-28)
 
 - ESM-2 150M protein language model task and case study (`examples/esm2_np.py`, `examples/esm2_mlm_task.py`, `docs/case-esm2.md`): masked-residue perplexity with all 182 weight matmuls on the PE. A protein model tolerates weight narrowing far better than GPT-2 (7-bit weights free at -25% area; 5-bit weights +3% perplexity at -39% area and -41% power with Booth); the layer-level sweep ranked configs best here (rank correlation 0.96).
