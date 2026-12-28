@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-28)
 
 - `THIRD_PARTY.md`: licenses of the bundled data and of every model, dataset and tool the examples use, looked up from their sources (closes the open question on the UCI digits license: CC BY 4.0).
 - `docs/tutorial.md` (15-minute walkthrough, every command verified in a fresh environment) and `examples/export_template.py` (export the int8 operands of your own PyTorch model).
